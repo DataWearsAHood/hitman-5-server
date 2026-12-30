@@ -1,0 +1,19 @@
+services:
+  hm5-server:
+    build:
+      context: ./hm5.server
+      args:
+        # Alternatively, set these in .env (next to docker-compose.yml)
+        # For [release v1.2.2](https://github.com/LennardF1989/Hitman-5-Server/releases/tag/v1.2.2)
+        LINUX_SERVER_ZIP_URL: ${HITMAN_LINUX_SERVER_ZIP_URL:-https://github.com/LennardF1989/Hitman-5-Server/releases/download/v1.2.2/Linux-x64.zip}
+        LINUX_SERVER_ZIP_SHA256: ${HITMAN_LINUX_SERVER_ZIP_SHA256:-bcb5fa29a40ac97ac5a589a6b0948cbc70f5dcf01edcac4ce6a373a6d12cc1ad}
+    container_name: hm5-server
+    environment:
+      Kestrel__Endpoints__Http__Url: "http://0.0.0.0:40147"
+    restart: on-failure
+    ports:
+      - "40147:40147"
+    volumes:
+      - ../Src/HM5.Server/appsettings.json:/app/appsettings.json:ro
+      - ./hm5.server/userprofile.json:/app/userprofile.json
+
