@@ -12,8 +12,29 @@ services:
       Kestrel__Endpoints__Http__Url: "http://0.0.0.0:40147"
     restart: on-failure
     ports:
-      - "40147:40147"
+      - "127.0.0.1:40147:40147"
     volumes:
       - ../Src/HM5.Server/appsettings.json:/app/appsettings.json:ro
       - ./hm5.server/userprofile.json:/app/userprofile.json
 
+    # Security hardening
+    cap_drop: [ALL]
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    networks: [no-egress-isolated]
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,uid=10001,gid=10001
+      - /app/Logs:rw,noexec,nosuid,size=16m,uid=10001,gid=10001
+
+networks:
+  no-egress-isolated:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        # NOTE: Tandem IPTABLES rules required to block egress traffic
+        - subnet: 172.30.240.0/24

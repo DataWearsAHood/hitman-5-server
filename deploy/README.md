@@ -16,6 +16,18 @@ Containerised version of [LennardF1989's reverse-engineering of the contracts se
     - Or if already built: `sudo docker compose up hm5-server`
 - In-game: select the `Contracts` mode
 
+## Network security: `no-egress-isolated` docker network
+
+Setting `internal: true` causes docker 29.x to not forward ports from the host _into_ the container.
+The workaround is to use a `no-egress-isolated` network that sets a subnet, in tandem with IPTABLES rules to allow replies to established connections, and deny the rest:
+
+```sh
+  sudo iptables -I DOCKER-USER 2 -s 172.30.240.0/24 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+  sudo iptables -I DOCKER-USER 3 -s 172.30.240.0/24 -j DROP
+```
+
+**NOTE**: add the following rule to allow hosts on that subnet to contact one-another: `sudo iptables -I DOCKER-USER 1 -s 172.30.240.0/24 -d 172.30.240.0/24 -j ACCEPT`
+
 ### Dev rebuild steps
 
 When making changes, it's important to tear-down _both the container and image_ so the rebuild pulls in all changes: `sudo docker compose up --build --force-recreate --remove-orphans hm5-server`

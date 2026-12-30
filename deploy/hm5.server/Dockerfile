@@ -11,7 +11,7 @@ ARG CONFIG_FILE_URL
 
 RUN test -n "$LINUX_SERVER_ZIP_URL" \
     && test -n "$LINUX_SERVER_ZIP_SHA256" \
-    && mkdir -p /tmp/release /out \
+    && mkdir -p /tmp/release /out/Logs \
     && curl --fail --show-error --location "$LINUX_SERVER_ZIP_URL" \
          --output /tmp/release/server.zip \
     && echo "$LINUX_SERVER_ZIP_SHA256  /tmp/release/server.zip" | sha256sum -c - \
@@ -19,19 +19,14 @@ RUN test -n "$LINUX_SERVER_ZIP_URL" \
     && chmod +x /out/HM5.Server \
     && rm -rf /tmp/release
 
-# Runtime image; no apt package installation needed.
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS runtime
-# https://mcr.microsoft.com/en-us/artifact/mar/dotnet/aspnet/tags
-#   6.0[.36] last published 14-Jan-2025
-# TODO:
-#   - `-bookwork-slim` tag available
-#   - pull by sha
-# dhi.io images for aspnet only go back to 8.0...
+FROM mcr.microsoft.com/dotnet/aspnet@sha256:e2d7d11ee4c8f580dd659f1c6cf7bc0141d63241040bdb293024eb676c3238bd AS runtime
+# Pin version by SHA256, so upstream tag changes/injections won't be consumed
+# https://mcr.microsoft.com/en-us/artifact/mar/dotnet/aspnet/tag/11.0.1-azurelinux4.0-distroless
+#   original 6.0[.36] last published 14-Jan-2025...
+
+# dhi.io images for aspnet only go back to .NET 8.0...
 
 WORKDIR /app
-
-RUN mkdir -p /app/Logs \
-    && chown -R 10001:10001 /app
 
 COPY --from=fetch --chown=10001:10001 /out/ ./
 
